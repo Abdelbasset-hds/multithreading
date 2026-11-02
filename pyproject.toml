@@ -6,8 +6,10 @@ readme = "README.md"
 authors = [
     { name = "Abdelbasset-hds", email = "abdelbassethoudass@gmail.com" }
 ]
-requires-python = ">=3.12"
-dependencies = []
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=2.0",
+]
 
 [project.scripts]
 tp-multithreading = "tp_multithreading:main"
@@ -18,5 +20,5 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "pre-commit>=4.7.0",
+    "pre-commit>=4.6.2, <4.7",
 ]

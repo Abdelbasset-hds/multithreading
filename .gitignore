@@ -8,3 +8,7 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Base SQLite locale de Django
+/exercice_django/db.sqlite3
+/exercice_django/db.sqlite3-*

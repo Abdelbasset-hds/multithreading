@@ -21,7 +21,7 @@ class Task:
         self.x = np.linalg.solve(self.a, self.b)
         self.time = time.perf_counter() - start
 
-    def to_json(self):
+    def to_json(self) -> str:
         return json.dumps({
             "identifier": self.identifier,
             "size": int(self.size),
@@ -31,10 +31,10 @@ class Task:
             "time": self.time,
         })
 
-    @classmethod
-    def from_json(cls, txt):
-        data = json.loads(txt)
-        task = cls.__new__(cls)
+    @staticmethod
+    def from_json(text: str) -> "Task":
+        data = json.loads(text)
+        task = Task.__new__(Task)
         task.identifier = data["identifier"]
         task.size = data["size"]
         task.a = np.array(data["a"])
@@ -43,7 +43,7 @@ class Task:
         task.time = data["time"]
         return task
 
-    def __eq__(self, other):
+    def __eq__(self, other: "Task") -> bool:
         if not isinstance(other, Task):
             return NotImplemented
 

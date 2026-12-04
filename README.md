@@ -1,42 +1,74 @@
-# TP2 et TP3 · Multiprocessing et Django
+# TP2 à TP4 · Multiprocessing, JSON et C++
 
 ## TP2 · Répartir des calculs entre plusieurs processus
 
-Le TP met en place une architecture Boss/Minion. Le Boss crée des tâches de calcul et deux Minions les récupèrent dans une file commune. Chaque tâche résout un système linéaire `a @ x = b` avec NumPy et mesure la durée du calcul.
+Le gestionnaire héberge la file des tâches et la file des résultats. Le Boss envoie
+dix tâches. Deux Minions se partagent les calculs et résolvent chacun des systèmes
+linéaires `a @ x = b`. Le Boss vérifie chaque solution reçue avec NumPy. Un résultat
+incorrect ou un identifiant inattendu provoque une sortie en erreur.
 
-```text
-Boss ──▶ task_queue ──▶ Minions
-Boss ◀── result_queue ◀── Minions
-```
-
-- `QueueManager` héberge les deux files.
-- `QueueClient` connecte le Boss et les Minions au serveur de files.
-- `Boss` attribue un identifiant à chaque tâche. Le programme principal les envoie et affiche les durées reçues.
-- Chaque `Minion` calcule une tâche à la fois et renvoie le résultat. Les deux Minions tournent dans des processus distincts. Chaque Minion s’arrête à la réception de `None`.
-- `Task` fournit aussi `to_json()` et `from_json()`. Un test vérifie que l’aller-retour conserve les données. Les files du gestionnaire utilisent la sérialisation de `multiprocessing`.
-
-### Lancer le TP et ses tests
-
-Depuis la racine du dépôt, dans PowerShell :
-
-```powershell
-python -m pip install "numpy>=2.0"
-$env:PYTHONPATH = "src"
-python -m unittest -v tp_multithreading.test_task
-```
-
-Pour exécuter le programme, ouvre quatre terminaux dans la racine du dépôt et définis `$env:PYTHONPATH = "src"` dans chacun. Lance le serveur de files dans le premier, un Minion dans chacun des deux suivants, puis le Boss dans le dernier.
+Depuis la racine du dépôt, lance une commande par terminal, dans cet ordre.
 
 | Terminal | Commande |
 | --- | --- |
-| Serveur de files | `python -m tp_multithreading.queue_manager` |
-| Minion 1 | `python -m tp_multithreading.Minion` |
-| Minion 2 | `python -m tp_multithreading.Minion` |
-| Boss | `python -m tp_multithreading.main` |
+| Gestionnaire | `uv run ./src/tp_multithreading/manager.py` |
+| Minion 1 | `uv run ./src/tp_multithreading/minion.py` |
+| Minion 2 | `uv run ./src/tp_multithreading/minion.py` |
+| Boss | `uv run ./src/tp_multithreading/boss.py` |
 
-Le Boss envoie cinq tâches et affiche leur durée au fur et à mesure des retours. Une fois l’exercice terminé, arrête le serveur de files avec `Ctrl+C`.
+Les Minions s’arrêtent une fois la file traitée. Arrête le gestionnaire avec
+`Ctrl+C` après la fin du Boss.
 
-## TP3 · Consulter des données Django en JSON
+## TP3 · Sérialiser une tâche en JSON
+
+`Task.to_json()` convertit une tâche en chaîne JSON. `Task.from_json(text)`
+reconstruit la tâche et ses tableaux NumPy. Le test d’aller-retour vérifie
+que la tâche reconstruite est égale à l’originale.
+
+Depuis la racine du dépôt, lance les tests des deux TP.
+
+```bash
+uv run python -m unittest discover -s src
+```
+
+## TP4 · Relier le Boss Python au Minion C++ via HTTP
+
+J’ai lancé le gestionnaire, le proxy HTTP, le Minion C++ et le Boss. Le Minion
+a récupéré les tâches en JSON, les a résolues avec Eigen et a renvoyé les résultats
+au Boss via le proxy et le gestionnaire. J’ai vérifié que le Boss acceptait les
+10 solutions. Le plus grand résidu relatif affiché par le Minion était de
+`2,45 × 10⁻¹²`, sous le seuil de `10⁻⁸`.
+
+### Étude des performances
+
+J’ai lancé le benchmark dans ma machine virtuelle Ubuntu avec
+`./build-tp4/low_level --benchmark`. Pour chaque combinaison, j’ai relevé le
+temps médian de cinq résolutions après un calcul d’échauffement. Les temps
+ci-dessous couvrent la résolution numérique seule.
+
+| Taille | Méthode | 1 thread (ms) | 2 threads (ms) | 4 threads (ms) |
+|---:|:---|---:|---:|---:|
+| 128 | LU | 0,111 | 0,098 | 0,663 |
+| 128 | QR | 0,250 | 0,244 | 0,245 |
+| 512 | LU | 5,176 | 3,520 | 3,233 |
+| 512 | QR | 12,181 | 12,147 | 12,130 |
+| 1024 | LU | 37,191 | 23,653 | 17,253 |
+| 1024 | QR | 112,722 | 109,162 | 110,300 |
+| 2048 | LU | 287,211 | 177,224 | 124,014 |
+| 2048 | QR | 1 458,830 | 1 464,280 | 1 658,800 |
+
+- J’ai remarqué que LU était plus rapide que QR sur toutes les configurations
+  mesurées. Avec 4 threads, LU est environ 1,60 fois plus rapide qu’avec un seul
+  thread à la taille 512, 2,16 fois à la taille 1024 et 2,32 fois à la taille 2048.
+- À la taille 128, j’ai remarqué que LU ralentissait avec 4 threads. Sur un calcul
+  aussi court, le coût de la parallélisation peut dépasser le gain.
+- Pour QR, j’ai observé peu de variation jusqu’à la taille 1024. À la taille 2048,
+  le temps médian est passé de 1,46 s avec 1 thread à 1,66 s avec 4 threads.
+- J’ai relevé un résidu relatif maximal d’environ `2,22 × 10⁻¹⁵` sur l’ensemble
+  du benchmark. Les deux méthodes ont donné des solutions précises sur les
+  matrices testées.
+
+## Exercice Django · Consulter des données en JSON
 
 Le projet `exercice_django` contient deux modèles, `Station` et `Velo`. Chaque vélo est rattaché à une station. Une `DetailView` récupère l’objet demandé par sa clé primaire, puis `JsonResponse` convertit le dictionnaire produit par le modèle en réponse HTTP JSON.
 

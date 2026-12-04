@@ -1,4 +1,4 @@
-from tp_multithreading.queue_manager import QueueManager
+from tp_multithreading.manager import QueueManager
 
 
 QueueManager.register("task_queue")

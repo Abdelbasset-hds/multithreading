@@ -171,7 +171,7 @@ int main(int argc, char** argv) {
         if (argc == 2 && std::string(argv[1]) == "--benchmark") {
             benchmark();
         } else if (argc == 1) {
-            run_worker(5);
+            run_worker(10);
         } else if (argc == 2) {
             run_worker(std::stoi(argv[1]));
         } else {

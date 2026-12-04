@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from tp-multithreading!")
+    from tp_multithreading.boss import main as run_boss
+
+    run_boss()
